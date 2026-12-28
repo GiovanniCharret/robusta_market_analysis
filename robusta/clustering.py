@@ -1,7 +1,8 @@
 """Suportes e resistencias por clustering (k-means e hierarquico).
 
-Experimento para comparar com os niveis `*_by_mslf` de `technical.py`; nao
-entra no pipeline nem no site. Duas bases de pontos:
+O hierarquico sobre topos e fundos e o que o pipeline publica nas colunas
+`*_by_mslf` (desde 28/12/2026, ver `aplica_niveis_hierarquicos`); o restante
+serve para comparar com o metodo legado de `technical.py`. Duas bases de pontos:
   - "pivos": topos (High) e fundos (Low) locais;
   - "todos": todos os High, Low e Close.
 
@@ -16,7 +17,7 @@ import pandas as pd
 from sklearn.cluster import AgglomerativeClustering, KMeans
 from tqdm import tqdm
 
-from robusta import data, technical
+from robusta import data
 
 logger = logging.getLogger(__name__)
 
@@ -97,8 +98,30 @@ def niveis(precos, preco_atual, rotular, min_toques=MIN_TOQUES):
     return dict(zip(CAMPOS_SUP + CAMPOS_RES, abaixo[::-1] + acima))
 
 
+def aplica_niveis_hierarquicos(df):
+    """Grava nas colunas `*_by_mslf` os niveis do clustering hierarquico sobre
+    topos e fundos, e recalcula `momentum_break_by_mslf` a partir deles (mesma
+    regra do legado). `std_raking_value_by_mslf` continua sendo o do legado:
+    nao ha equivalente no clustering."""
+    resultado = niveis(pontos_pivo(df), float(df["Adj Close"].iloc[-1]),
+                       rotulos_hierarquico)
+    for campo, valor in resultado.items():
+        df[campo] = valor
+    valores = list(resultado.values())
+    momentum = 0
+    if valores.count("Foguete") >= 2:
+        momentum = 1
+    elif valores.count("Abismo") >= 2:
+        momentum = -1
+    df["momentum_break_by_mslf"] = momentum
+    return df
+
+
 def compara_ticker(ticker, df):
-    """Uma linha por metodo (atual + 4 combinacoes) para o mesmo OHLCV."""
+    """Uma linha por metodo (atual = legado, + 4 combinacoes) para o mesmo OHLCV."""
+    # Import local: `technical` importa este modulo.
+    from robusta import technical
+
     preco = float(df["Adj Close"].iloc[-1])
     atual = technical.add_price_concentration_levels_by_me(df.copy()).iloc[-1]
     resultados = {"atual": {c: atual[c] for c in CAMPOS_SUP + CAMPOS_RES}}

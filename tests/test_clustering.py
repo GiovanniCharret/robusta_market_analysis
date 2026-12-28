@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from robusta import clustering
+from robusta import clustering, data, technical
 
 METODOS = [clustering.rotulos_hierarquico, clustering.rotulos_kmeans]
 
@@ -69,3 +69,26 @@ def test_compara_ticker_devolve_os_5_metodos(ohlcv_fixtures):
     pd.testing.assert_frame_equal(df, original)  # nao altera a entrada
     resumo = clustering.resume(pd.DataFrame(linhas))
     assert len(resumo) == 5
+
+
+def test_extrai_cotacoes_usa_niveis_hierarquicos_de_pivos(ohlcv_fixtures, monkeypatch):
+    """O pipeline publica os niveis do hierarquico, nao os do legado."""
+    bruto = ohlcv_fixtures["PRIO3"]
+    monkeypatch.setattr(data, "baixa_cotacoes_yahoo", lambda t: bruto.copy())
+    _, df = technical.extrai_cotacoes("PRIO3.SA")
+
+    esperado = clustering.niveis(
+        clustering.pontos_pivo(bruto), float(bruto["Adj Close"].iloc[-1]),
+        clustering.rotulos_hierarquico)
+    for campo, valor in esperado.items():
+        assert df[campo].iloc[-1] == valor
+
+
+@pytest.mark.parametrize("preco, momentum", [(100, 1), (1, -1), (25, 0)])
+def test_aplica_niveis_recalcula_momentum(preco, momentum, monkeypatch):
+    pivos = np.array([10.0, 10, 20, 20, 30, 30, 40, 40])
+    monkeypatch.setattr(clustering, "pontos_pivo", lambda df: pivos)
+    df = _df([preco], [preco], [preco])
+    df["momentum_break_by_mslf"] = 99
+    r = clustering.aplica_niveis_hierarquicos(df)
+    assert r["momentum_break_by_mslf"].iloc[-1] == momentum

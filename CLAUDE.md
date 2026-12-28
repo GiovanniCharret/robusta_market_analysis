@@ -95,6 +95,10 @@ technical.screener ──► (carteira_automatica, precos_por_ticker: Dict[str, 
 | `robusta/persistence.py` | `COLUNA_PARA_JSON`, encoder numpy/pandas → JSON nativo, escrita atômica, guarda de execução degenerada |
 | `robusta/cli.py` + `__main__.py` | `python -m robusta run` com as 5 flags acima |
 
+### Suportes e resistências
+
+Desde 28/12/2026 as colunas `*_by_mslf` publicadas vêm de `clustering.aplica_niveis_hierarquicos` (hierárquico sobre topos e fundos), chamada em `technical.extrai_cotacoes` logo após o método legado, que continua rodando e ainda fornece `std_raking_value_by_mslf`. `python -m robusta.clustering` (Excel) e `python -m robusta.clustering_html` (HTML da carteira) comparam os métodos.
+
 ### Semântica do sinal (fácil de inverter por engano)
 
 `distortion_ranking = (avaliacao_fundamentalista - 40) * -1 + Z_to_MMA50_Categoria * 4 + Z_to_MMA10_Categoria * 1`
