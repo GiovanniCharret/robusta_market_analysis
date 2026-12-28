@@ -285,6 +285,12 @@ a:hover { text-decoration: underline; }
   }
 }
 
+.nota-sr {
+  margin-top: 40px;
+  font-size: 11px;
+  color: var(--gray-500);
+}
+
 /* crumb com download alinhado à direita */
 .tk-crumb {
   display: flex;

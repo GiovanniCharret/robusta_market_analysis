@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from robusta import config, data
+from robusta import clustering, config, data
 
 logger = logging.getLogger(__name__)
 
@@ -339,7 +339,10 @@ def extrai_cotacoes(ticker):
     stock_data = crie_distancia_padronizada(stock_data, config.MMA_WINDOWS, config.Z_WINDOW)
     stock_data = calcule_volatilidade_anualizada_std(stock_data, config.VOL_WINDOW)
     stock_data = alto_volume_persistente(stock_data)
+    # Legado: calcula os niveis e o `std_raking_value_by_mslf`.
     stock_data = add_price_concentration_levels_by_me(stock_data)
+    # Desde 28/12/2026 os niveis publicados sao os do clustering hierarquico.
+    stock_data = clustering.aplica_niveis_hierarquicos(stock_data)
 
     return [ticker, stock_data]
 

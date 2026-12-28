@@ -38,7 +38,7 @@ python -m robusta run --debug-fundamentos               # traceback/URL/colunas 
 ### Testes
 
 ```bash
-pytest                                                  # 122 testes, nenhum toca a rede
+pytest                                                  # 134 testes, nenhum toca a rede
 pytest tests/test_persistence.py                        # um módulo
 pytest tests/test_data.py::test_eh_primeiro_dia_util_do_mes   # um teste
 ```
@@ -95,6 +95,10 @@ technical.screener ──► (carteira_automatica, precos_por_ticker: Dict[str, 
 | `robusta/persistence.py` | `COLUNA_PARA_JSON`, encoder numpy/pandas → JSON nativo, escrita atômica, guarda de execução degenerada |
 | `robusta/cli.py` + `__main__.py` | `python -m robusta run` com as 5 flags acima |
 
+### Suportes e resistências
+
+Desde 28/12/2026 as colunas `*_by_mslf` publicadas vêm de `clustering.aplica_niveis_hierarquicos` (hierárquico sobre topos e fundos), chamada em `technical.extrai_cotacoes` logo após o método legado, que continua rodando e ainda fornece `std_raking_value_by_mslf`. `python -m robusta.clustering` (Excel) e `python -m robusta.clustering_html` (HTML da carteira) comparam os métodos.
+
 ### Semântica do sinal (fácil de inverter por engano)
 
 `distortion_ranking = (avaliacao_fundamentalista - 40) * -1 + Z_to_MMA50_Categoria * 4 + Z_to_MMA10_Categoria * 1`
@@ -109,6 +113,14 @@ Valor **alto** = preço esticado + fundamento fraco → **shorts**. Valor **baix
 - **Execução degenerada** (`tickers_ok == 0` ou taxa de falha > 50%): `latest.json` **não** é sobrescrito; o payload ruim vai para `last_failed_run.json` (gitignored) e `grava_latest` levanta `RuntimeError`, fazendo o job do Actions falhar.
 - **Fail-fast em `adicione_indicadores_e_ranking`**: DataFrame de fundamentos vazio levanta `RuntimeError` com mensagem clara, em vez do `KeyError` críptico 100 frames adiante.
 - `carrega_fundamentos` raspa quando: `forcar_raspagem=True`, **ou** é o 1º dia útil do mês, **ou** o cache não existe/está vazio (auto-recuperação).
+
+### Resíduos do rebuild (não inferir funcionalidade a partir deles)
+
+- `requirements.txt` ainda lista `fastapi` e `uvicorn`: **nenhum módulo os importa**. Sobra do plano antigo com API local; não existe servidor.
+- `config.PASTA_RUNS = RAIZ / "runs"` está definido e **não é usado em lugar nenhum**. Não há histórico de runs — cada execução sobrescreve `latest.json`.
+- `planning/CODEX-REVIEW.md` está vazio (0 bytes) e `planning/html-effectiveness/` é um diretório vazio.
+
+Nenhum dos três é bug a corrigir sem pedido; estão aqui só para evitar conclusões erradas na leitura.
 
 ### JSON Contract (`latest.json`, `schema_version: 1`)
 
@@ -179,3 +191,6 @@ Todos corrigidos em `robusta/`; `tests/baseline/COLUMN_SCHEMA.md` codifica o lay
 - `README.md` — visão pública do projeto (menciona `scripts_antigos/`, que já não existe).
 - `AGENTS.md` — **desatualizado**: descreve o projeto como script único `main.py`. Vale só pelas seções de estilo e convenções de commit/PR.
 - `planning/REVIEW.md` — pitch executivo antigo (fala de FastAPI e scheduler que não existem mais).
+- `planning/PROJECT_BUILDING.md` — fases e glossário (`a` = anulado, `f` = revisão futura) do método de trabalho com IA.
+- `docs/step-by-step-git-actions.txt` — roteiro operacional da Fase 8 (criação dos workflows e ativação do Pages), útil para reconstituir o deploy.
+- `planning/*.html` (`architecture-static-first`, `implementation-plan`, `dashboard-v1-mockup`) — mockups e apresentações do rebuild, não fazem parte do site publicado.
