@@ -13,3 +13,5 @@ fastapi
 uvicorn
 # Testes
 pytest
+# Clustering de suportes e resistencias (robusta/clustering.py)
+scikit-learn
